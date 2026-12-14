@@ -1359,6 +1359,7 @@ let isCleanVideoMode = false;
 let recordStartTime = 0;
 let recordTimerInterval = null;
 let lastDownloadUrl = null;
+let savedPixelRatioBeforeRecord = null;
 
 function getEffectiveSceneDuration(sc) {
   if (oneSecPerScene) {
@@ -1526,6 +1527,10 @@ function startCleanVideoRecording() {
   ensureAudioContext();
   isCleanVideoMode = true;
 
+  savedPixelRatioBeforeRecord = renderer.getPixelRatio();
+  renderer.setPixelRatio(1);
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+
   document.getElementById('studio-ui').classList.add('hidden');
   document.getElementById('clean-record-controls').classList.remove('hidden');
 
@@ -1538,7 +1543,7 @@ function startCleanVideoRecording() {
 
   recordedChunks = [];
   try {
-    const canvasStream = renderer.domElement.captureStream(30);
+    const canvasStream = renderer.domElement.captureStream(24);
     const tracks = [...canvasStream.getVideoTracks()];
     if (audioMixDest && audioMixDest.stream) {
       tracks.push(...audioMixDest.stream.getAudioTracks());
@@ -1546,16 +1551,15 @@ function startCleanVideoRecording() {
     const combinedStream = new MediaStream(tracks);
 
     const preferredMimeTypes = [
-      'video/mp4;codecs=avc1,mp4a.40.2',
-      'video/mp4',
-      'video/webm;codecs=vp9,opus',
       'video/webm;codecs=vp8,opus',
-      'video/webm'
+      'video/webm;codecs=vp9,opus',
+      'video/webm',
+      'video/mp4'
     ];
     const mimeType = preferredMimeTypes.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
 
     mediaRecorder = mimeType
-      ? new MediaRecorder(combinedStream, { mimeType, videoBitsPerSecond: 4000000 })
+      ? new MediaRecorder(combinedStream, { mimeType, videoBitsPerSecond: 2500000 })
       : new MediaRecorder(combinedStream);
 
     mediaRecorder.ondataavailable = (e) => {
@@ -1587,7 +1591,7 @@ function startCleanVideoRecording() {
       document.getElementById('download-modal').classList.remove('hidden');
     };
 
-    mediaRecorder.start(250);
+    mediaRecorder.start(1000);
     recordStartTime = performance.now();
     document.getElementById('rec-live-badge').classList.remove('hidden');
     document.getElementById('rec-timer-text').textContent = 'REC 00:00';
@@ -1605,6 +1609,12 @@ function stopRecordingAndExit() {
   isCleanVideoMode = false;
   isPlaying = false;
   stopAllVoice();
+
+  if (savedPixelRatioBeforeRecord !== null) {
+    renderer.setPixelRatio(savedPixelRatioBeforeRecord);
+    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    savedPixelRatioBeforeRecord = null;
+  }
 
   clearInterval(recordTimerInterval);
   document.getElementById('rec-live-badge').classList.add('hidden');
