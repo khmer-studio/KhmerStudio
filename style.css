@@ -1,6 +1,7 @@
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
 html,
@@ -13,6 +14,8 @@ body {
   background-color: #0b1120;
   font-family: 'Noto Sans Khmer', 'Inter', sans-serif;
   user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
 }
 
 .khmer-story {
@@ -25,12 +28,14 @@ body {
   width: 100vw;
   height: 100vh;
   z-index: 1;
+  touch-action: none;
 }
 
 canvas {
   display: block;
   width: 100%;
   height: 100%;
+  touch-action: none;
 }
 
 .glass-box {

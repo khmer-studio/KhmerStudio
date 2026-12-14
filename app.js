@@ -28,6 +28,29 @@ controls.minDistance = 3.5;
 controls.maxDistance = 34;
 controls.target.set(0, 2.0, 0);
 
+// ការពារកុំឱ្យចុច Double Click / Double Tap ហើយ Zoom
+function preventDoubleClickZoom(e) {
+  if (e && typeof e.preventDefault === 'function') {
+    e.preventDefault();
+  }
+}
+
+renderer.domElement.addEventListener('dblclick', preventDoubleClickZoom, { passive: false });
+window.addEventListener('dblclick', preventDoubleClickZoom, { passive: false });
+
+let lastTouchEndTime = 0;
+window.addEventListener('touchend', (e) => {
+  const now = Date.now();
+  if (now - lastTouchEndTime <= 320) {
+    const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
+    const isInteractiveForm = tag === 'input' || tag === 'textarea' || tag === 'select';
+    if (!isInteractiveForm && e.cancelable) {
+      e.preventDefault();
+    }
+  }
+  lastTouchEndTime = now;
+}, { passive: false });
+
 let cameraAutoFollow = true;
 let targetCamPos = new THREE.Vector3(0, 4.5, 13.5);
 let targetLookAt = new THREE.Vector3(0, 2.0, 0);
@@ -361,7 +384,6 @@ function makeTree(x, z, scale = 1, canopyColor = 0x16a34a) {
   ground.receiveShadow = true;
   g.add(ground);
 
-  // ផ្ទះចាស់ប្រក់ក្បឿងនៅស្វាយប៉ោ ខេត្តបាត់ដំបង
   const oldHouse = new THREE.Group();
   const wallMat = new THREE.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.85 });
   const tileMat = new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.7 });
@@ -377,7 +399,6 @@ function makeTree(x, z, scale = 1, canopyColor = 0x16a34a) {
   roof.scale.set(1.2, 1, 0.9);
   roof.castShadow = true;
 
-  // គ្រែឈើ និងកន្ទេលក្នុងផ្ទះ
   const bed = new THREE.Mesh(
     new THREE.BoxGeometry(2.6, 0.55, 1.5),
     new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.8 })
@@ -407,7 +428,6 @@ function makeTree(x, z, scale = 1, canopyColor = 0x16a34a) {
   gardenGround.receiveShadow = true;
   g.add(gardenGround);
 
-  // ខ្ទមតូចរបស់ចៅចិត្រនៅប៉ៃលិន
   const hut = new THREE.Group();
   const hutWall = new THREE.Mesh(
     new THREE.BoxGeometry(4.2, 2.3, 3.4),
@@ -426,7 +446,6 @@ function makeTree(x, z, scale = 1, canopyColor = 0x16a34a) {
   hut.add(hutWall, hutRoof);
   g.add(hut);
 
-  // ត្បូងកណ្ដាលវាល (កុលាបប៉ៃលិន / ត្បូងក្រហម-ខៀវ)
   const gemColors = [0xe11d48, 0x2563eb, 0xf43f5e, 0x38bdf8];
   [[-1.2, 2.2], [0.8, 2.6], [2.4, 1.9], [-2.8, 2.5]].forEach(([gx, gz], idx) => {
     const gem = new THREE.Mesh(
@@ -456,7 +475,6 @@ function makeTree(x, z, scale = 1, canopyColor = 0x16a34a) {
   forestFloor.receiveShadow = true;
   g.add(forestFloor);
 
-  // ផ្លូវដីក្រហម និងរថយន្តចាស់ដែលខូចកណ្ដាលផ្លូវ
   const road = new THREE.Mesh(
     new THREE.BoxGeometry(5.2, 0.06, 40),
     new THREE.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.9 })
@@ -500,7 +518,6 @@ function makeTree(x, z, scale = 1, canopyColor = 0x16a34a) {
   courtyard.receiveShadow = true;
   g.add(courtyard);
 
-  // ភូមិគ្រឹះលោកហ្លួងរតនសម្បត្តិនៅប៉ៃលិន
   const mansion = new THREE.Mesh(
     new THREE.BoxGeometry(12.5, 4.4, 5.5),
     new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6 })
@@ -523,7 +540,6 @@ function makeTree(x, z, scale = 1, canopyColor = 0x16a34a) {
   g.add(makeTree(9.5, -2.0, 1.2, 0x059669));
 })();
 
-// ឆាកសម្រាប់រឿងថ្មីៗនាពេលអនាគត ដើម្បីកុំឱ្យជាន់ទីតាំងជាមួយរឿងចាស់
 (function buildUniqueStoryEnv() {
   const g = environments.unique_story;
   const ground = new THREE.Mesh(
