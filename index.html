@@ -3,283 +3,245 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>បណ្ណាល័យផ្ទុករឿង 3D — ទុំទាវ & កុលាបប៉ៃលិន</title>
+  <title>ស្ទូឌីយោនិទានរឿង 3D ខ្មែរ — ទុំទាវ & កុលាបប៉ៃលិន</title>
 
-  <!-- Khmer & Modern Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Inter:wght@500;600;700&family=Noto+Sans+Khmer:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Inter:wght@400;600;700&family=Noto+Sans+Khmer:wght@400;600;700&display=swap" rel="stylesheet" />
 
-  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-
-  <!-- External Stylesheet -->
-  <link rel="stylesheet" href="style.css" />
-
-  <!-- Three.js & OrbitControls -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-</head>
-<body class="text-white">
 
-  <!-- 3D Viewport Container -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="bg-slate-950 text-slate-100 select-none overflow-hidden">
+  <!-- 3D Canvas Container -->
   <div id="canvas-wrapper"></div>
 
-  <!-- Clean / Fullscreen Video-Only Mode Minimal Stop & Exit Control -->
-  <div id="clean-record-controls" class="hidden fixed top-3 right-3 z-50 flex items-center gap-2">
-    <span id="rec-live-badge" class="hidden px-2.5 py-1.5 rounded-full bg-rose-600/90 text-white text-[11px] font-bold flex items-center gap-1.5 shadow-lg">
-      <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
+  <!-- Clean Fullscreen Recording Overlay Controls -->
+  <div id="clean-record-controls" class="hidden fixed top-3 right-3 z-40 flex flex-wrap items-center justify-end gap-2">
+    <div id="rec-live-badge" class="hidden flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-600/90 text-white text-xs font-bold shadow-lg">
+      <span class="inline-block w-2 h-2 rounded-full bg-white animate-pulse"></span>
       <span id="rec-timer-text">REC 00:00</span>
-    </span>
-    <button id="btn-stop-record" onclick="stopRecordingAndExit()"
-      class="px-3.5 py-1.5 rounded-full bg-slate-950/75 hover:bg-slate-900 text-amber-300 border border-amber-400/35 text-xs font-bold shadow-lg transition flex items-center gap-1.5">
-      <span>⏹</span>
-      <span>បញ្ឈប់ & ទាញយកវីដេអូ</span>
+    </div>
+    <button type="button" onclick="downloadCurrentRecordedVideoNow()" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-bold shadow-lg transition">
+      💾 ទាញយកភ្លាម
+    </button>
+    <button type="button" onclick="stopRecordingAndExit()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs sm:text-sm font-bold shadow-lg transition">
+      ⏹ បញ្ឈប់
     </button>
   </div>
 
-  <!-- Download Video Modal (Appears after recording stops) -->
-  <div id="download-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="glass-box rounded-2xl max-w-md w-full p-5 space-y-4 text-center">
-      <div class="text-3xl">🎬</div>
-      <h3 class="text-base sm:text-lg font-bold text-amber-300">វីដេអូរបស់អ្នករួចរាល់ហើយ!</h3>
-      <p id="download-info-text" class="text-xs text-slate-300 leading-relaxed">
-        អ្នកអាចទាញយក File វីដេអូនេះទុកផុសក្នុង Channel YouTube, TikTok ឬ Facebook របស់អ្នកបានភ្លាម។
-      </p>
-      <video id="recorded-video-preview" controls playsinline class="w-full max-h-56 rounded-xl bg-black border border-white/10"></video>
+  <!-- Main Studio UI -->
+  <div id="studio-ui" class="fixed inset-0 z-10 pointer-events-none flex flex-col justify-between p-2.5 sm:p-4">
+    <!-- Top Bar -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pointer-events-auto">
+      <div class="glass-box rounded-2xl px-3 py-2 flex items-center gap-2.5">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="header-story-title" class="text-xs sm:text-sm font-bold text-amber-300">រឿង ទុំទាវ</span>
+            <span id="library-count-badge" class="text-[10px] sm:text-xs px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30 font-semibold">2 រឿង</span>
+          </div>
+          <p class="text-[11px] text-slate-400 hidden sm:block">អូសកាមេរ៉ាដោយសេរី • មិន Zoom ពេលចុច Double Click</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <select id="story-selector" onchange="switchStory(this.value)" class="glass-box rounded-xl px-2.5 py-2 text-xs sm:text-sm text-amber-200 font-semibold focus:outline-none">
+        </select>
+
+        <button onclick="toggleAudioSystem()" class="glass-box rounded-xl px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-semibold hover:bg-slate-800/90 transition flex items-center gap-1.5">
+          <span id="icon-audio">🔊</span>
+          <span id="label-audio">សំឡេង: បើក</span>
+        </button>
+
+        <button onclick="toggleEditorDrawer()" class="glass-box rounded-xl px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-semibold text-amber-300 hover:bg-slate-800/90 transition">
+          ✏️ កែឈុត / MP3
+        </button>
+
+        <button onclick="startCleanVideoRecording()" class="rounded-xl px-3 py-2 text-xs sm:text-sm font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-lg transition">
+          🎬 ថតវីដេអូ
+        </button>
+      </div>
+    </div>
+
+    <!-- Middle Area: Collapsible Scene & Audio Editor Drawer -->
+    <div id="editor-drawer" class="hidden pointer-events-auto self-end w-full max-w-md max-h-[62vh] overflow-y-auto glass-box rounded-2xl p-3.5 sm:p-4 my-2 space-y-3 text-xs">
+      <div class="flex items-center justify-between border-b border-slate-700/70 pb-2">
+        <h2 class="font-bold text-sm text-amber-300">កែសម្រួលឈុត & សំឡេង MP3</h2>
+        <div class="flex items-center gap-1.5">
+          <button onclick="addNewScene()" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-bold hover:bg-emerald-500/30">
+            + ថែមឈុត
+          </button>
+          <button onclick="toggleEditorDrawer()" class="px-2 py-1 rounded-lg bg-slate-800 text-slate-300 hover:text-white">✕</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-2">
+        <label class="text-slate-300 font-semibold">ចំណងជើងឈុត</label>
+        <input id="edit-title" type="text" oninput="applyFormEdits()" class="w-full rounded-xl bg-slate-900/90 border border-slate-700 px-3 py-2 text-slate-100 focus:outline-none focus:border-amber-400" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="text-slate-300 font-semibold block mb-1">អ្នកនិយាយ / តួអង្គ</label>
+          <input id="edit-speaker" type="text" oninput="applyFormEdits()" class="w-full rounded-xl bg-slate-900/90 border border-slate-700 px-2.5 py-2 text-slate-100 focus:outline-none focus:border-amber-400" />
+        </div>
+        <div>
+          <label class="text-slate-300 font-semibold block mb-1">រយៈពេលឈុត (វិនាទី)</label>
+          <input id="edit-duration" type="number" step="0.5" min="0.5" onchange="applyDurationEdit()" class="w-full rounded-xl bg-slate-900/90 border border-slate-700 px-2.5 py-2 text-slate-100 focus:outline-none focus:border-amber-400" />
+        </div>
+      </div>
+
+      <div>
+        <label class="text-slate-300 font-semibold block mb-1">អត្ថបទរឿង / សំឡេងនិទាន</label>
+        <textarea id="edit-dialogue" rows="3" oninput="applyFormEdits()" class="khmer-story w-full rounded-xl bg-slate-900/90 border border-slate-700 px-3 py-2 text-slate-100 leading-relaxed focus:outline-none focus:border-amber-400"></textarea>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2">
+        <div>
+          <label class="text-slate-300 font-semibold block mb-1">ទីតាំង 3D</label>
+          <select id="edit-env" onchange="applyFormEdits()" class="w-full rounded-xl bg-slate-900/90 border border-slate-700 px-2 py-2 text-slate-100">
+            <option value="temple">វត្តវិហារធំ</option>
+            <option value="village">ភូមិត្បូងឃ្មុំ</option>
+            <option value="palace">ព្រះរាជវាំង</option>
+            <option value="bodhi">ដើមពោធិជើងខាល</option>
+            <option value="pailin_house">ផ្ទះចាស់បាត់ដំបង</option>
+            <option value="pailin_gem">អណ្តូងត្បូងប៉ៃលិន</option>
+            <option value="pailin_road">ផ្លូវព្រៃប៉ៃលិន</option>
+            <option value="pailin_estate">ភូមិគ្រឹះលោកហ្លួង</option>
+            <option value="unique_story">ឆាករឿងពិសេស</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="text-slate-300 font-semibold block mb-1">កាយវិការ</label>
+          <select id="edit-anim" onchange="applyFormEdits()" class="w-full rounded-xl bg-slate-900/90 border border-slate-700 px-2 py-2 text-slate-100">
+            <option value="chant">ស្មូត្រ / ច្រៀង</option>
+            <option value="walk">ដើរ</option>
+            <option value="bow">ថ្វាយបង្គំ / គោរព</option>
+            <option value="love">រីករាយ / ស្រឡាញ់</option>
+            <option value="angry">ខឹង / ប្រយុទ្ធ</option>
+            <option value="sad">សោកសៅ</option>
+            <option value="drunk">ស្រវឹង</option>
+            <option value="royal">ប្រកាស / វាំង</option>
+            <option value="tragic">សោកនាដកម្ម</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="text-slate-300 font-semibold block mb-1">មុំកាមេរ៉ា</label>
+          <select id="edit-cam" onchange="applyFormEdits()" class="w-full rounded-xl bg-slate-900/90 border border-slate-700 px-2 py-2 text-slate-100">
+            <option value="wide">ទូលាយ (Wide)</option>
+            <option value="tum_pech">ជិតតួអង្គប្រុស</option>
+            <option value="teav_nor">ជិតតួអង្គស្រី</option>
+            <option value="royal_court">មុំកណ្តាលឆាក</option>
+            <option value="bodhi_focus">ផ្តោតចំណុចសំខាន់</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- MP3 Voice Upload & Persistence -->
+      <div class="rounded-xl bg-slate-900/80 border border-slate-700/80 p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-bold text-amber-300">🎵 សំឡេង MP3 ប្រចាំឈុត</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="previewCurrentSceneVoice()" class="px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-400/30 font-semibold hover:bg-sky-500/30">
+              ▶ សាកស្តាប់
+            </button>
+            <button type="button" onclick="clearSceneVoice()" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-400/30 font-semibold hover:bg-rose-500/30">
+              លុប MP3
+            </button>
+          </div>
+        </div>
+
+        <input id="input-voice-file" type="file" accept="audio/mp3,audio/mpeg,audio/*" onchange="handleVoiceUpload(event)" class="block w-full text-[11px] text-slate-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-amber-400 file:text-slate-950 hover:file:bg-amber-300" />
+
+        <p id="voice-status-text" class="text-[11px] text-slate-400 leading-snug"></p>
+        <audio id="scene-mp3-preview" controls class="hidden w-full h-8 mt-1"></audio>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-800">
+          <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+            <input id="chk-sync-mp3-duration" type="checkbox" onchange="toggleSyncMp3Duration(event)" class="rounded border-slate-600 bg-slate-800 text-amber-400" />
+            <span>ផ្គូផ្គងរយៈពេលតាម MP3</span>
+          </label>
+
+          <button id="btn-one-sec-mode" type="button" onclick="toggleOneSecPerScene()" class="px-2.5 py-1 rounded-lg bg-amber-400/15 text-amber-300 border border-amber-400/30 font-bold hover:bg-amber-400/25">
+            1វិនាទី/ឈុត: បើក
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Area: Subtitles + Scene Pills + Transport Controls -->
+    <div class="space-y-2 pointer-events-auto">
+      <!-- Subtitle Card -->
+      <div id="sub-card" class="sub-anim glass-box max-w-3xl mx-auto rounded-2xl px-3.5 py-2.5 sm:px-5 sm:py-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs text-amber-300 font-bold mb-1">
+          <div class="flex items-center gap-2">
+            <span id="sub-speaker">អ្នកនិទានរឿង</span>
+            <span class="text-slate-500">•</span>
+            <span id="sub-scene-title" class="text-slate-200 font-semibold">ឈុតទី១</span>
+          </div>
+          <span id="sub-counter" class="px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300">ឈុត 1 / 12</span>
+        </div>
+        <p id="sub-dialogue" class="khmer-story text-xs sm:text-sm md:text-base text-white leading-relaxed"></p>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="max-w-3xl mx-auto w-full h-1.5 rounded-full bg-slate-800/90 overflow-hidden">
+        <div id="scene-progress-bar" class="h-full w-0 bg-amber-400 transition-all duration-100"></div>
+      </div>
+
+      <!-- Scene Pills -->
+      <div id="scene-pills" class="max-w-3xl mx-auto flex items-center gap-1.5 overflow-x-auto pb-1"></div>
+
+      <!-- Transport Controls -->
+      <div class="max-w-3xl mx-auto glass-box rounded-2xl px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button onclick="prevScene()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-bold transition">
+            ⏮ ឈុតមុន
+          </button>
+          <button onclick="togglePlayPause()" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-bold transition flex items-center gap-1.5">
+            <span id="icon-play">▶</span>
+            <span id="label-play">ចាក់រឿង</span>
+          </button>
+          <button onclick="nextScene()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-bold transition">
+            ឈុតបន្ទាប់ ⏭
+          </button>
+        </div>
+
+        <button id="btn-autoplay" onclick="toggleAutoPlay()" class="px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-xs sm:text-sm font-semibold text-amber-200 transition">
+          ស្វ័យប្រវត្តិ: បើក
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Video Download / Save Modal -->
+  <div id="download-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="glass-box w-full max-w-md rounded-2xl p-4 sm:p-5 text-slate-100 space-y-3.5">
+      <div class="flex items-center justify-between border-b border-slate-700/70 pb-2.5">
+        <h3 class="text-sm sm:text-base font-bold text-amber-300">🎬 វីដេអូថតរួចរាល់</h3>
+        <button onclick="closeDownloadModal()" class="text-slate-400 hover:text-white text-sm px-2 py-0.5 rounded bg-slate-800/80">✕</button>
+      </div>
+
+      <p id="download-info-text" class="text-xs text-slate-300 leading-relaxed"></p>
+
+      <video id="recorded-video-preview" controls playsinline class="w-full max-h-60 rounded-xl bg-black border border-slate-700/80"></video>
+
       <div class="flex flex-col sm:flex-row gap-2 pt-1">
-        <a id="btn-download-video-file" download="tum_teav_3d_story.mp4"
-          class="flex-1 py-2.5 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 cursor-pointer">
-          <span>⬇️</span>
-          <span>ទាញយកវីដេអូ (Download)</span>
+        <a id="btn-download-video-file" href="#" download="story_3d.webm" onclick="event.preventDefault(); downloadOrSaveRecordedVideo();" class="flex-1 text-center py-2.5 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-bold transition">
+          💾 រក្សាទុក / ទាញយកវីដេអូ
         </a>
-        <button onclick="closeDownloadModal()"
-          class="py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-semibold transition">
+        <button onclick="closeDownloadModal()" class="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-semibold transition">
           បិទ
         </button>
       </div>
     </div>
   </div>
 
-  <!-- Main Interactive Studio UI -->
-  <div id="studio-ui" class="fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-3 sm:p-4">
-
-    <!-- Top Playback & Studio Header -->
-    <div class="flex flex-wrap items-center justify-between gap-2 pointer-events-auto">
-      <div class="glass-box rounded-2xl px-3 py-2 flex items-center gap-1.5 sm:gap-2 flex-wrap">
-        <div class="flex items-center gap-2 pr-1">
-          <span class="text-lg">🎭</span>
-          <div class="hidden md:block">
-            <div id="header-story-title" class="text-xs font-bold text-amber-300">វេទិការឿង ទុំទាវ 3D</div>
-            <div class="text-[10px] text-slate-300">បណ្ណាល័យផ្ទុករឿង</div>
-          </div>
-        </div>
-
-        <button id="btn-play-pause" onclick="togglePlayPause()"
-          class="bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-950 font-bold text-xs sm:text-sm px-3.5 py-2 rounded-xl transition flex items-center gap-1.5">
-          <span id="icon-play">▶</span>
-          <span id="label-play">ចាក់រឿង</span>
-        </button>
-
-        <button onclick="prevScene()"
-          class="bg-white/10 hover:bg-white/20 active:scale-95 text-white text-xs sm:text-sm px-2.5 py-2 rounded-xl transition"
-          title="ឈុតមុន">⏮</button>
-
-        <button onclick="nextScene()"
-          class="bg-white/10 hover:bg-white/20 active:scale-95 text-white text-xs sm:text-sm px-2.5 py-2 rounded-xl transition"
-          title="ឈុតបន្ទាប់">⏭</button>
-
-        <button id="btn-autoplay" onclick="toggleAutoPlay()"
-          class="bg-emerald-500/25 border border-emerald-400/40 text-emerald-200 text-xs px-2.5 py-2 rounded-xl transition font-semibold">
-          ស្វ័យប្រវត្តិ: បើក
-        </button>
-
-        <button id="btn-one-sec-mode" onclick="toggleOneSecPerScene()"
-          class="bg-amber-500/25 border border-amber-400/50 text-amber-200 text-xs px-2.5 py-2 rounded-xl transition font-semibold">
-          1វិនាទី/ឈុត: បើក
-        </button>
-      </div>
-
-      <div class="glass-box rounded-2xl px-3 py-2 flex items-center gap-1.5 sm:gap-2">
-        <button id="btn-audio-toggle" onclick="toggleAudioSystem()"
-          class="bg-white/10 hover:bg-white/20 text-xs sm:text-sm px-3 py-2 rounded-xl transition flex items-center gap-1.5 font-semibold">
-          <span id="icon-audio">🔊</span>
-          <span id="label-audio">សំឡេង: បើក</span>
-        </button>
-
-        <button onclick="toggleEditorDrawer()"
-          class="bg-indigo-500 hover:bg-indigo-600 text-white text-xs sm:text-sm font-bold px-3 py-2 rounded-xl transition flex items-center gap-1.5">
-          <span>📚</span>
-          <span>បញ្ជីរឿង & កែឈុត</span>
-        </button>
-
-        <button onclick="startCleanVideoRecording()"
-          class="bg-rose-500 hover:bg-rose-600 active:scale-95 text-white text-xs sm:text-sm font-bold px-3 py-2 rounded-xl transition flex items-center gap-1.5"
-          title="លាក់ទាំងអស់ ឃើញតែវីដេអូ និងថតទាញយក">
-          <span>🎬</span>
-          <span class="hidden sm:inline">ថត & ទាញយក</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- Collapsible Story Library & Scene Editor Drawer -->
-    <div id="editor-drawer"
-      class="pointer-events-auto self-end w-full sm:w-[410px] max-h-[60vh] sm:max-h-[70vh] glass-box rounded-2xl p-3.5 overflow-y-auto my-auto">
-
-      <!-- Story Selector inside Library -->
-      <div class="mb-3 pb-2.5 border-b border-white/10 space-y-1.5">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-bold text-amber-300">ជ្រើសរើសរឿងក្នុងបណ្ណាល័យ</span>
-          <span id="library-count-badge" class="text-[11px] text-slate-300">2 រឿង</span>
-        </div>
-        <select id="story-selector" onchange="switchStory(this.value)"
-          class="w-full bg-slate-900/90 border border-amber-400/35 rounded-xl px-3 py-2 text-xs text-white font-semibold focus:outline-none focus:border-amber-400"></select>
-        <div id="save-persistence-badge" class="text-[10px] text-emerald-300">
-          💾 រក្សាទុកសំឡេង និងឈុតដោយស្វ័យប្រវត្តិពេលចេញ/ចូលសាថ្មី
-        </div>
-      </div>
-
-      <div class="flex items-center justify-between mb-2.5">
-        <span class="text-xs sm:text-sm font-bold text-amber-300">កែសម្រួលឈុត និងសំឡេង MP3</span>
-        <button onclick="addNewScene()"
-          class="bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/40 text-emerald-200 text-xs font-bold px-2.5 py-1 rounded-lg transition">
-          + បន្ថែមឈុតថ្មី
-        </button>
-      </div>
-
-      <!-- Scene Selector Pills -->
-      <div id="scene-pills" class="flex gap-1.5 overflow-x-auto pb-2 mb-3 border-b border-white/10"></div>
-
-      <!-- Scene Form -->
-      <div class="space-y-2.5 text-xs">
-        <div>
-          <label class="block text-slate-300 mb-1 font-semibold">ចំណងជើងឈុត</label>
-          <input id="edit-title" type="text" oninput="applyFormEdits()"
-            class="w-full bg-slate-900/90 border border-white/15 rounded-xl px-3 py-2 text-white khmer-story focus:outline-none focus:border-amber-400" />
-        </div>
-
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="block text-slate-300 mb-1 font-semibold">អ្នកនិយាយ / តួអង្គ</label>
-            <input id="edit-speaker" type="text" oninput="applyFormEdits()"
-              class="w-full bg-slate-900/90 border border-white/15 rounded-xl px-3 py-2 text-white khmer-story focus:outline-none focus:border-amber-400" />
-          </div>
-          <div>
-            <label class="block text-slate-300 mb-1 font-semibold">ទីកន្លែង / ឆាក 3D (ផ្ទាល់ខ្លួនតាមរឿង)</label>
-            <select id="edit-env" onchange="applyFormEdits()"
-              class="w-full bg-slate-900/90 border border-white/15 rounded-xl px-2.5 py-2 text-white focus:outline-none">
-              <option value="pailin_house">🏚️ ផ្ទះចាស់ប្រក់ក្បឿង & ស្វាយប៉ោ (កុលាបប៉ៃលិន)</option>
-              <option value="pailin_gem">💎 ខ្ទមសួនត្បូងប៉ៃលិន & វាលសួន (កុលាបប៉ៃលិន)</option>
-              <option value="pailin_road">🌲 ផ្លូវព្រៃភ្នំស្រុកសង្កែ & ឡាន (កុលាបប៉ៃលិន)</option>
-              <option value="pailin_estate">🏰 ភូមិគ្រឹះហ្លួងរតនសម្បត្តិប៉ៃលិន</option>
-              <option value="temple">🏛️ វត្តវិហារធំ & ស្រះឈូក (ទុំទាវ)</option>
-              <option value="village">🏡 ភូមិត្បូងឃ្មុំ & ផ្ទះខ្មែរ (ទុំទាវ)</option>
-              <option value="palace">👑 វាំងក្រុងលង្វែក & តុជប់លៀង (ទុំទាវ)</option>
-              <option value="bodhi">🌳 ដើមពោធិជើងខាល (ទុំទាវ)</option>
-              <option value="unique_story">✨ ឆាកពិសេសមិនជាន់រឿងផ្សេង (រឿងថ្មី)</option>
-            </select>
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-slate-300 mb-1 font-semibold">អត្ថបទនិទាន / ពាក្យសន្ទនា (ភាសាខ្មែរ)</label>
-          <textarea id="edit-dialogue" rows="3" oninput="applyFormEdits()"
-            class="w-full bg-slate-900/90 border border-white/15 rounded-xl px-3 py-2 text-white khmer-story focus:outline-none focus:border-amber-400"></textarea>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="block text-slate-300 mb-1 font-semibold">កាយវិការតួអង្គសំខាន់</label>
-            <select id="edit-anim" onchange="applyFormEdits()"
-              class="w-full bg-slate-900/90 border border-white/15 rounded-xl px-2.5 py-2 text-white focus:outline-none">
-              <option value="chant">🙏 ស្មូត្រ / សូត្រធម៌</option>
-              <option value="walk">🚶 ដើរដំណើរ</option>
-              <option value="bow">🙇 គោរព / ថ្វាយបង្គំ / ប្រគល់</option>
-              <option value="love">💖 សប្បាយ / ស្នេហា</option>
-              <option value="angry">😠 ខឹង / តឹងតែង</option>
-              <option value="sad">😢 សោកសៅ / ក្រៀមក្រំ</option>
-              <option value="drunk">🍷 ស្រវឹង / វង្វេងស្មារតី</option>
-              <option value="royal">👑 ប្រកាសរាជសារ / កាត់ក្តី</option>
-              <option value="tragic">🕯️ ឈុតសោកនាដកម្ម</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-slate-300 mb-1 font-semibold">មុំកាមេរ៉ា</label>
-            <select id="edit-cam" onchange="applyFormEdits()"
-              class="w-full bg-slate-900/90 border border-white/15 rounded-xl px-2.5 py-2 text-white focus:outline-none">
-              <option value="wide">🎥 ទិដ្ឋភាពទូទៅ (Wide)</option>
-              <option value="tum_pech">🧑‍🦲 ផ្តោតលើតួអង្គទី១ & ទី២</option>
-              <option value="teav_nor">🌸 ផ្តោតលើតួអង្គនារី</option>
-              <option value="royal_court">👑 ផ្តោតលើវេទិកាធំ</option>
-              <option value="bodhi_focus">🌳 ផ្តោតលើទីតាំងពិសេស</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- Custom MP3 Audio File Upload & Sync Controls for Current Scene -->
-        <div class="bg-slate-900/80 border border-amber-400/25 rounded-xl p-2.5 space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="font-bold text-amber-300">🎵 ដាក់ File MP3 សម្រាប់ឈុតនេះ</span>
-            <button onclick="clearSceneVoice()" class="text-[11px] text-rose-300 hover:underline">លុប MP3</button>
-          </div>
-          <input id="input-voice-file" type="file" accept=".mp3,audio/mpeg,audio/*" onchange="handleVoiceUpload(event)"
-            class="block w-full text-[11px] text-slate-300 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-400 file:text-slate-950 hover:file:bg-amber-300" />
-
-          <div class="grid grid-cols-2 gap-2 items-center pt-0.5">
-            <label class="flex items-center gap-1.5 text-[11px] text-slate-200 cursor-pointer">
-              <input id="chk-sync-mp3-duration" type="checkbox" onchange="toggleSyncMp3Duration(event)"
-                class="rounded border-white/20 bg-slate-800 text-amber-400 focus:ring-0" />
-              <span>ផ្គូផ្គងតាម MP3</span>
-            </label>
-            <div class="flex items-center gap-1.5 justify-end">
-              <span class="text-[11px] text-slate-300">រយៈពេល(វិនាទី):</span>
-              <input id="edit-duration" type="number" min="0.5" max="120" step="0.5" oninput="applyDurationEdit()"
-                class="w-16 bg-slate-800 border border-white/15 rounded-lg px-2 py-1 text-white text-right focus:outline-none focus:border-amber-400" />
-            </div>
-          </div>
-
-          <div id="voice-status-text" class="text-[11px] text-slate-400">
-            កំពុងប្រើរបៀប 1 វិនាទី/ឈុត (ប្តូរឈុតថ្មីរៀងរាល់ 1s ពេលវីដេអូរត់)។
-          </div>
-          <audio id="scene-mp3-preview" controls class="hidden w-full h-8 rounded-lg"></audio>
-          <button onclick="previewCurrentSceneVoice()"
-            class="w-full py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-amber-200 transition">
-            ▶ សាកល្បងស្តាប់សំឡេងឈុតនេះ
-          </button>
-        </div>
-
-        <!-- Quick Camera Touch/Click Presets -->
-        <div class="pt-1">
-          <div class="text-[11px] text-slate-400 mb-1.5">ប្តូរមុំកាមេរ៉ារហ័ស (ឬអូសអេក្រង់ដើម្បីបង្វិលមើល 360°):</div>
-          <div class="grid grid-cols-3 gap-1.5">
-            <button onclick="setCameraPreset('wide')" class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-indigo-600/60 text-[11px] font-semibold">ទូទៅ</button>
-            <button onclick="setCameraPreset('tum_pech')" class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-indigo-600/60 text-[11px] font-semibold">តួអង្គ ១ & ២</button>
-            <button onclick="setCameraPreset('teav_nor')" class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-indigo-600/60 text-[11px] font-semibold">តួអង្គនារី</button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Bottom Subtitle & Scene Progress Bar -->
-    <div id="main-subtitle-box" class="w-full max-w-3xl mx-auto pointer-events-auto">
-      <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden mb-2">
-        <div id="scene-progress-bar" class="h-full bg-amber-400 transition-all duration-75" style="width: 0%;"></div>
-      </div>
-      <div id="sub-card" class="glass-box rounded-2xl px-4 py-3 sm:px-6 sm:py-3.5 border-l-4 border-amber-400 sub-anim">
-        <div class="flex items-center justify-between gap-2 mb-1">
-          <div class="flex items-center gap-2">
-            <span id="sub-speaker" class="text-xs sm:text-sm font-bold text-amber-300">អ្នកនិទានរឿង</span>
-            <span id="sub-scene-title" class="text-[11px] sm:text-xs text-slate-300 bg-white/10 px-2 py-0.5 rounded-full"></span>
-          </div>
-          <span id="sub-counter" class="text-[11px] sm:text-xs font-bold text-amber-200">ឈុត 1 / 12</span>
-        </div>
-        <p id="sub-dialogue" class="khmer-story text-sm sm:text-lg md:text-xl text-white leading-relaxed"></p>
-      </div>
-    </div>
-
-  </div>
-
-  <!-- External Application Script -->
   <script src="app.js"></script>
 </body>
 </html>

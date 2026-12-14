@@ -1359,6 +1359,7 @@ let isCleanVideoMode = false;
 let recordStartTime = 0;
 let recordTimerInterval = null;
 let lastDownloadUrl = null;
+let lastVideoFile = null;
 let savedPixelRatioBeforeRecord = null;
 
 function getEffectiveSceneDuration(sc) {
@@ -1515,7 +1516,7 @@ function toggleOneSecPerScene() {
 }
 
 // =========================================================================
-// 6. FULLSCREEN VIDEO-ONLY MODE + CANVAS VIDEO RECORDER & DOWNLOAD
+// 6. FULLSCREEN VIDEO-ONLY MODE + CANVAS VIDEO RECORDER & INSTANT DOWNLOAD
 // =========================================================================
 function formatRecDuration(sec) {
   const m = String(Math.floor(sec / 60)).padStart(2, '0');
@@ -1569,24 +1570,33 @@ function startCleanVideoRecording() {
     };
 
     mediaRecorder.onstop = () => {
-      const finalType = (mediaRecorder && mediaRecorder.mimeType) || 'video/webm';
+      let finalType = (mediaRecorder && mediaRecorder.mimeType) || '';
+      if (!finalType.startsWith('video/')) {
+        finalType = 'video/webm';
+      }
       const ext = finalType.includes('mp4') ? 'mp4' : 'webm';
       const blob = new Blob(recordedChunks, { type: finalType });
+      const currentStory = STORY_LIBRARY[activeStoryIdx];
+      const baseName = ((currentStory && currentStory.id) || 'story_3d').replace(/[^a-zA-Z0-9_-]/g, '_');
+      const fileName = `${baseName}.${ext}`;
+
+      lastVideoFile = new File([blob], fileName, { type: finalType });
 
       if (lastDownloadUrl) {
         URL.revokeObjectURL(lastDownloadUrl);
       }
-      lastDownloadUrl = URL.createObjectURL(blob);
+      lastDownloadUrl = URL.createObjectURL(lastVideoFile);
 
       const previewVideo = document.getElementById('recorded-video-preview');
       const downloadBtn = document.getElementById('btn-download-video-file');
       const infoText = document.getElementById('download-info-text');
-      const currentStory = STORY_LIBRARY[activeStoryIdx];
 
       previewVideo.src = lastDownloadUrl;
+      previewVideo.load();
       downloadBtn.href = lastDownloadUrl;
-      downloadBtn.download = `${(currentStory && currentStory.id) || 'story_3d'}.${ext}`;
-      infoText.textContent = `ថតរួចរាល់ (ទម្រង់ .${ext.toUpperCase()} • ${(blob.size / (1024 * 1024)).toFixed(2)} MB)។ ចុចប៊ូតុងខាងក្រោមដើម្បីទាញយកទុកផុសក្នុង Channel របស់អ្នក!`;
+      downloadBtn.setAttribute('download', fileName);
+      downloadBtn.download = fileName;
+      infoText.textContent = `ថតរួចរាល់ជាវីដេអូ (${fileName} • ${(blob.size / (1024 * 1024)).toFixed(2)} MB)។`;
 
       document.getElementById('download-modal').classList.remove('hidden');
     };
@@ -1603,6 +1613,68 @@ function startCleanVideoRecording() {
   } catch (err) {
     document.getElementById('rec-live-badge').classList.add('hidden');
   }
+}
+
+function buildCurrentVideoFileFromChunks() {
+  if (!recordedChunks || recordedChunks.length === 0) {
+    return null;
+  }
+  let finalType = (mediaRecorder && mediaRecorder.mimeType) || '';
+  if (!finalType.startsWith('video/')) {
+    finalType = 'video/webm';
+  }
+  const ext = finalType.includes('mp4') ? 'mp4' : 'webm';
+  const blob = new Blob(recordedChunks, { type: finalType });
+  if (!blob || blob.size === 0) {
+    return null;
+  }
+
+  const currentStory = STORY_LIBRARY[activeStoryIdx];
+  const baseName = ((currentStory && currentStory.id) || 'story_3d').replace(/[^a-zA-Z0-9_-]/g, '_');
+  const fileName = `${baseName}_live.${ext}`;
+
+  lastVideoFile = new File([blob], fileName, { type: finalType });
+
+  if (lastDownloadUrl) {
+    URL.revokeObjectURL(lastDownloadUrl);
+  }
+  lastDownloadUrl = URL.createObjectURL(lastVideoFile);
+
+  const previewVideo = document.getElementById('recorded-video-preview');
+  const downloadBtn = document.getElementById('btn-download-video-file');
+  const infoText = document.getElementById('download-info-text');
+
+  if (previewVideo) {
+    previewVideo.src = lastDownloadUrl;
+    previewVideo.load();
+  }
+  if (downloadBtn) {
+    downloadBtn.href = lastDownloadUrl;
+    downloadBtn.setAttribute('download', fileName);
+    downloadBtn.download = fileName;
+  }
+  if (infoText) {
+    infoText.textContent = `វីដេអូបច្ចុប្បន្ន (${fileName} • ${(blob.size / (1024 * 1024)).toFixed(2)} MB)។`;
+  }
+
+  return lastVideoFile;
+}
+
+async function downloadCurrentRecordedVideoNow() {
+  if (mediaRecorder && mediaRecorder.state === 'recording' && typeof mediaRecorder.requestData === 'function') {
+    try {
+      mediaRecorder.requestData();
+    } catch (err) {
+      // Ignore requestData errors
+    }
+  }
+
+  await new Promise(resolve => setTimeout(resolve, 180));
+
+  const file = buildCurrentVideoFileFromChunks();
+  if (!file || !lastDownloadUrl) return;
+
+  await downloadOrSaveRecordedVideo();
 }
 
 function stopRecordingAndExit() {
@@ -1625,11 +1697,38 @@ function stopRecordingAndExit() {
 
   if (mediaRecorder && mediaRecorder.state !== 'inactive') {
     try {
+      if (typeof mediaRecorder.requestData === 'function') {
+        mediaRecorder.requestData();
+      }
       mediaRecorder.stop();
     } catch (err) {
       // Ignore stop errors
     }
   }
+}
+
+async function downloadOrSaveRecordedVideo() {
+  if (!lastVideoFile || !lastDownloadUrl) return;
+
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [lastVideoFile] })) {
+      await navigator.share({
+        files: [lastVideoFile],
+        title: lastVideoFile.name
+      });
+      return;
+    }
+  } catch (err) {
+    // បើបិទផ្ទាំង Share ឬឧបករណ៍មិនគាំទ្រ នឹងបន្តទៅទាញយកធម្មតា
+  }
+
+  const tempLink = document.createElement('a');
+  tempLink.href = lastDownloadUrl;
+  tempLink.download = lastVideoFile.name;
+  tempLink.rel = 'noopener';
+  document.body.appendChild(tempLink);
+  tempLink.click();
+  document.body.removeChild(tempLink);
 }
 
 function closeDownloadModal() {
